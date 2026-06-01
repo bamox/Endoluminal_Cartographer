@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Endoluminal Cartographer — Intern Challenge</title>
+    <style>
+        :root {
+            --bg: #0a0f1a;
+            --bg-card: #111827;
+            --bg-elevated: #1a2332;
+            --border: #1e3a5f;
+            --border-glow: #2563eb;
+            --text: #e2e8f0;
+            --text-muted: #94a3b8;
+            --accent: #0ea5e9;
+            --accent-2: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --gradient-start: #0ea5e9;
+            --gradient-end: #6366f1;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.7;
+            overflow-x: hidden;
+        }
+
+        /* Animated background mesh */
+        .bg-mesh {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1;
+            opacity: 0.4;
+            background:
+                radial-gradient(ellipse at 20% 20%, rgba(14,165,233,0.15) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 80%, rgba(99,102,241,0.15) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 50%, rgba(16,185,129,0.08) 0%, transparent 60%);
+        }
+
+        .bg-grid {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1;
+            background-image:
+                linear-gradient(rgba(30,58,95,0.3) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(30,58,95,0.3) 1px, transparent 1px);
+            background-size: 60px 60px;
+            opacity: 0.3;
+        }
+
+        /* Navigation dots */
+        .nav-dots {
+            position: fixed;
+            right: 24px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .nav-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--border);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+
+        .nav-dot.active {
+            background: var(--accent);
+            box-shadow: 0 0 12px var(--accent);
+            transform: scale(1.3);
+        }
+
+        .nav-dot:hover {
+            background: var(--accent);
+        }
+
+        /* Sections */
+        section {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 80px 24px;
+            position: relative;
+        }
+
+        .container {
+            max-width: 1000px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        /* Hero */
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: rgba(14,165,233,0.1);
+            border: 1px solid var(--border);
+            border-radius: 100px;
+            font-size: 0.85rem;
+            color: var(--accent);
+            margin-bottom: 32px;
+            animation: fadeInUp 0.8s ease;
+        }
+
+        .hero-badge .pulse {
+            width: 8px;
+            height: 8px;
+            background: var(--accent-2);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(0.8); }
+        }
+
+        h1 {
+            font-size: clamp(2.5rem, 6vw, 4.5rem);
+            font-weight: 800;
+            line-height: 1.1;
+            margin-bottom: 24px;
+            background: linear-gradient(135deg, var(--text) 0%, var(--accent) 50%, var(--gradient-end) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: fadeInUp 0.8s ease 0.1s both;
+        }
+
+        .hero-subtitle {
+            font-size: 1.25rem;
+            color: var(--text-muted);
+            max-width: 700px;
+            margin-bottom: 40px;
+            animation: fadeInUp 0.8s ease 0.2s both;
+        }
+
+        .hero-stats {
+            display: flex;
+            gap: 40px;
+            flex-wrap: wrap;
+            animation: fadeInUp 0.8s ease 0.3s both;
+        }
+
+        .stat {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        /* Scroll indicator */
+        .scroll-hint {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            animation: bounce 2s infinite;
+            cursor: pointer;
+        }
+
+        .scroll-hint svg {
+            width: 24px;
+            height: 24px;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateX(-50%) translateY(0); }
+            50% { transform: translateX(-50%) translateY(8px); }
+        }
+
+        /* Cards */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 32px;
+            margin-bottom: 24px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--gradient-start), var(--gradient-end));
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .card:hover::before {
+            opacity: 1;
+        }
+
+        .card:hover {
+            border-color: var(--border-glow);
+            transform: translateY(-2px);
+            box-shadow: 0 20px 40px rgba(14,165,233,0.1);
+        }
+
+        h2 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        h2 .icon {
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+            border-radius: 10px;
+            font-size: 1.1rem;
+        }
+
+        h3 {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin: 24px 0 12px;
+            color: var(--accent);
+        }
+
+        p {
+            color: var(--text-muted);
+            margin-bottom: 16px;
+        }
+
+        /* Challenge tabs */
+        .challenge-tabs {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 32px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            padding: 12px 24px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-radius: 100px;
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        .tab-btn:hover {
+            border-color: var(--accent);
+            color: var(--text);
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+            color: white;
+            border-color: transparent;
+            box-shadow: 0 4px 20px rgba(14,165,233,0.3);
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Requirements list */
+        .req-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .req-list li {
+            display: flex;
+            align-items: flex-start;
+            gap: 16px;
+            padding: 16px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .req-list li:last-child {
+            border-bottom: none;
+        }
+
+        .req-num {
+            min-width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            color: var(--accent);
+        }
+
+        .req-text {
+            flex: 1;
+        }
+
+        .req-text strong {
+            color: var(--text);
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        /* Extensions grid */
+        .extensions-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .ext-card {
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .ext-card:hover {
+            border-color: var(--accent);
+            background: rgba(14,165,233,0.05);
+        }
+
+        .ext-card .ext-icon {
+            font-size: 1.5rem;
+            margin-bottom: 12px;
+        }
+
+        .ext-card h4 {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--text);
+        }
+
+        .ext-card p {
+            font-size: 0.9rem;
+            margin: 0;
+        }
+
+        /* Difficulty table */
+        .diff-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        .diff-table th {
+            text-align: left;
+            padding: 16px;
+            background: var(--bg-elevated);
+            color: var(--accent);
+            font-weight: 600;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            border-bottom: 2px solid var(--border);
+        }
+
+        .diff-table td {
+            padding: 16px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-muted);
+        }
+
+        .diff-table tr:hover td {
+            background: rgba(14,165,233,0.03);
+        }
+
+        .diff-tag {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 100px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .tag-hard { background: rgba(239,68,68,0.15); color: var(--danger); }
+        .tag-medium { background: rgba(245,158,11,0.15); color: var(--warning); }
+        .tag-easy { background: rgba(16,185,129,0.15); color: var(--accent-2); }
+
+        /* Tool pills */
+        .tools-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 16px;
+        }
+
+        .tool-pill {
+            padding: 6px 14px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-radius: 100px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            transition: all 0.2s ease;
+        }
+
+        .tool-pill:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+            cursor: default;
+        }
+
+        /* Submit checklist */
+        .checklist {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+            margin-top: 24px;
+        }
+
+        .check-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 20px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .check-item:hover {
+            border-color: var(--accent-2);
+        }
+
+        .check-box {
+            width: 24px;
+            height: 24px;
+            border: 2px solid var(--accent-2);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--accent-2);
+            font-weight: 700;
+            font-size: 0.8rem;
+        }
+
+        /* CTA */
+        .cta-section {
+            text-align: center;
+        }
+
+        .cta-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            padding: 16px 40px;
+            background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+            color: white;
+            font-size: 1.1rem;
+            font-weight: 700;
+            border: none;
+            border-radius: 100px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            box-shadow: 0 10px 30px rgba(14,165,233,0.3);
+        }
+
+        .cta-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 20px 40px rgba(14,165,233,0.4);
+        }
+
+        .cta-note {
+            margin-top: 20px;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        /* Progress bar on scroll */
+        .progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--gradient-start), var(--gradient-end));
+            z-index: 1000;
+            transition: width 0.1s ease;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .nav-dots { display: none; }
+            .hero-stats { gap: 24px; }
+            .stat-value { font-size: 1.5rem; }
+            section { padding: 60px 16px; }
+            .card { padding: 24px; }
+        }
+
+        /* Reveal animation */
+        .reveal {
+            opacity: 0;
+            transform: translateY(40px);
+            transition: all 0.8s ease;
+        }
+
+        .reveal.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-mesh"></div>
+    <div class="bg-grid"></div>
+    <div class="progress-bar" id="progressBar"></div>
+
+    <!-- Navigation Dots -->
+    <div class="nav-dots">
+        <div class="nav-dot active" data-target="hero"></div>
+        <div class="nav-dot" data-target="premise"></div>
+        <div class="nav-dot" data-target="challenge"></div>
+        <div class="nav-dot" data-target="difficulty"></div>
+        <div class="nav-dot" data-target="tools"></div>
+        <div class="nav-dot" data-target="criteria"></div>
+        <div class="nav-dot" data-target="submit"></div>
+    </div>
+
+    <!-- HERO -->
+    <section id="hero">
+        <div class="container">
+            <div class="hero-badge">
+                <span class="pulse"></span>
+                Open Intern Challenge — Medical Computer Vision
+            </div>
+            <h1>Endoluminal<br>Cartographer</h1>
+            <p class="hero-subtitle">
+                Build a system that watches an endoscopic video and reconstructs a navigable 
+                3D anatomical map — anchoring every clinical finding to real tissue geometry.
+            </p>
+            <div class="hero-stats">
+                <div class="stat">
+                    <span class="stat-value">3D</span>
+                    <span class="stat-label">Reconstruction</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-value">SLAM</span>
+                    <span class="stat-label">Camera Tracking</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-value">CV</span>
+                    <span class="stat-label">Pathology Detection</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-value">1-2</span>
+                    <span class="stat-label">Weeks Scope</span>
+                </div>
+            </div>
+        </div>
+        <div class="scroll-hint" onclick="scrollToSection('premise')">
+            <span>Explore the challenge</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 5v14M19 12l-7 7-7-7"/>
+            </svg>
+        </div>
+    </section>
+
+    <!-- PREMISE -->
+    <section id="premise">
+        <div class="container">
+            <div class="card reveal">
+                <h2><span class="icon">🩺</span>The Premise</h2>
+                <p>
+                    During a colonoscopy, bronchoscopy, or laparoscopy, a clinician navigates a camera 
+                    through a patient's body and makes critical decisions in real time. Yet the record 
+                    of that journey is usually just a flat video file. 
+                </p>
+                <p style="font-size: 1.1rem; color: var(--text); border-left: 3px solid var(--accent); padding-left: 20px; margin: 24px 0;">
+                    <strong>Your task:</strong> Build a system that reconstructs a navigable 3D map 
+                    of the anatomical cavity from a standard monocular endoscopic video, and anchors 
+                    every clinical finding to that 3D structure.
+                </p>
+                <p>
+                    This is geometric reconstruction from video — but inside a living, deforming, 
+                    fluid-filled environment where rigid assumptions fail and clinical stakes are high.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- CHALLENGE TABS -->
+    <section id="challenge">
+        <div class="container">
+            <div class="reveal">
+                <h2 style="margin-bottom: 8px;"><span class="icon">🎯</span>The Challenge</h2>
+                <p style="margin-bottom: 32px;">Choose your path. Both test spatial reasoning, perception, and systems thinking.</p>
+
+                <div class="challenge-tabs">
+                    <button class="tab-btn active" onclick="switchTab('endo')">🏥 Endoluminal Cartographer</button>
+                    <button class="tab-btn" onclick="switchTab('bedside')">🛏️ Bedside Visual Memory</button>
+                </div>
+
+                <!-- TAB 1: ENDOLUMINAL -->
+                <div id="endo" class="tab-content active">
+                    <div class="card">
+                        <h3>Core Requirements</h3>
+                        <p>Given an endoscopic or laparoscopic video sequence, your system must:</p>
+                        <ul class="req-list">
+                            <li>
+                                <span class="req-num">1</span>
+                                <div class="req-text">
+                                    <strong>Recover 3D Geometry</strong>
+                                    Reconstruct the internal cavity (lumen wall, organ surface, tissue boundary) as a dense point cloud, mesh, neural field, or Gaussian splat.
+                                </div>
+                            </li>
+                            <li>
+                                <span class="req-num">2</span>
+                                <div class="req-text">
+                                    <strong>Estimate Camera Trajectory</strong>
+                                    Build or adapt a SLAM/odometry pipeline that works when tissue deforms between breaths, peristaltic waves, or insufflation changes. No ground-truth poses provided.
+                                </div>
+                            </li>
+                            <li>
+                                <span class="req-num">3</span>
+                                <div class="req-text">
+                                    <strong>Detect & Localize Findings in 3D</strong>
+                                    Detect lesions, polyps, bleeding sites, or instrument tips and project their locations onto your reconstructed 3D map.
+                                </div>
+                            </li>
+                            <li>
+                                <span class="req-num">4</span>
+                                <div class="req-text">
+                                    <strong>Produce a Clinician-Facing Report</strong>
+                                    Enable spatial queries: <em>"Show me where the polyp was detected"</em> → return a 3D coordinate plus original video frame(s).
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="card">
+                        <h3>Optional Extensions <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 400;">— pick what excites you</span></h3>
+                        <div class="extensions-grid">
+                            <div class="ext-card">
+                                <div class="ext-icon">🌊</div>
+                                <h4>Non-Rigid Compensation</h4>
+                                <p>Model soft-tissue deformation during reconstruction instead of treating the scene as rigid.</p>
+                            </div>
+                            <div class="ext-card">
+                                <div class="ext-icon">🏷️</div>
+                                <h4>Semantic Tissue Classification</h4>
+                                <p>Label mucosa, polyp, blood, or instrument. Ensure labels are geometrically coherent.</p>
+                            </div>
+                            <div class="ext-card">
+                                <div class="ext-icon">🔄</div>
+                                <h4>Loop Closure & Drift Correction</h4>
+                                <p>Detect revisits to the same region and correct accumulated drift in your map.</p>
+                            </div>
+                            <div class="ext-card">
+                                <div class="ext-icon">📊</div>
+                                <h4>Uncertainty Quantification</h4>
+                                <p>Output confidence scores for every 3D point. Clinicians need to know when reconstruction is unreliable.</p>
+                            </div>
+                            <div class="ext-card">
+                                <div class="ext-icon">🗺️</div>
+                                <h4>Cross-Patient Atlas Alignment</h4>
+                                <p>Warp patient-specific maps onto canonical anatomical templates for population-level analysis.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 2: BEDSIDE -->
+                <div id="bedside" class="tab-content">
+                    <div class="card">
+                        <h3>Core Requirements</h3>
+                        <p>Given a short video of a hospital bedside scene, your system must:</p>
+                        <ul class="req-list">
+                            <li>
+                                <span class="req-num">1</span>
+                                <div class="req-text">
+                                    <strong>Reconstruct a 3D Scene Graph</strong>
+                                    Build a spatial representation of the bedside: patient, bed, IV pole, monitor, oxygen, furniture.
+                                </div>
+                            </li>
+                            <li>
+                                <span class="req-num">2</span>
+                                <div class="req-text">
+                                    <strong>Detect Patient Posture</strong>
+                                    Classify posture as supine, seated, fallen, or attempting to exit bed. Track changes over time.
+                                </div>
+                            </li>
+                            <li>
+                                <span class="req-num">3</span>
+                                <div class="req-text">
+                                    <strong>Read Visible Vital Signs</strong>
+                                    Use OCR to extract numerical values from monitor screens (heart rate, SpO₂, BP) and anchor them to the 3D scene.
+                                </div>
+                            </li>
+                            <li>
+                                <span class="req-num">4</span>
+                                <div class="req-text">
+                                    <strong>Answer Safety Queries</strong>
+                                    <em>"Is this patient at fall risk?"</em> or <em>"Is the oxygen tubing connected?"</em> — spatial reasoning in a high-stakes, cluttered environment.
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="card">
+                        <h3>Optional Extensions</h3>
+                        <div class="extensions-grid">
+                            <div class="ext-card">
+                                <div class="ext-icon">⚠️</div>
+                                <h4>Anomaly Detection</h4>
+                                <p>Flag unexpected events: patient leaving bed, visitor blocking camera, equipment displacement.</p>
+                            </div>
+                            <div class="ext-card">
+                                <div class="ext-icon">📈</div>
+                                <h4>Vital Trend Analysis</h4>
+                                <p>Correlate posture changes with vital sign fluctuations over the video timeline.</p>
+                            </div>
+                            <div class="ext-card">
+                                <div class="ext-icon">🔒</div>
+                                <h4>Privacy-Preserving Mode</h4>
+                                <p>Blur or abstract the patient while preserving all clinical and spatial information.</p>
+                            </div>
+                            <div class="ext-card">
+                                <div class="ext-icon">📱</div>
+                                <h4>Real-Time Alert Dashboard</h4>
+                                <p>Stream processed frames with overlaid 3D annotations and safety flags to a web interface.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- DIFFICULTY -->
+    <section id="difficulty">
+        <div class="container">
+            <div class="reveal">
+                <h2><span class="icon">⚡</span>Why This Is Hard</h2>
+                <p>Unlike reconstructing a room, you are mapping a living, deforming, fluid-filled environment.</p>
+
+                <div class="card" style="margin-top: 24px;">
+                    <table class="diff-table">
+                        <thead>
+                            <tr>
+                                <th>Challenge</th>
+                                <th>Why It Matters</th>
+                                <th>Difficulty</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Non-Rigid Scenes</strong></td>
+                                <td>Tissue deforms with every breath and peristaltic wave. Rigid SLAM assumptions fail immediately.</td>
+                                <td><span class="diff-tag tag-hard">Hard</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Textureless Surfaces</strong></td>
+                                <td>Mucosa is shiny and low-texture. Standard feature matching (SIFT/ORB) struggles or fails.</td>
+                                <td><span class="diff-tag tag-hard">Hard</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Fluid & Motion Blur</strong></td>
+                                <td>Bubbles, blood, and rapid scope withdrawal cause severe frame degradation.</td>
+                                <td><span class="diff-tag tag-medium">Medium</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>No Depth Sensor</strong></td>
+                                <td>Consumer endoscopes are monocular. Scale and shape must be inferred from shading, parallax, or learned priors.</td>
+                                <td><span class="diff-tag tag-hard">Hard</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Clinical Actionability</strong></td>
+                                <td>A 3D point cloud is useless if the clinician cannot interpret it. Visualization and query interface are critical.</td>
+                                <td><span class="diff-tag tag-medium">Medium</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- TOOLS -->
+    <section id="tools">
+        <div class="container">
+            <div class="reveal">
+                <h2><span class="icon">🧰</span>Suggested Starting Points</h2>
+                <p>You are free to use any stack. Here are tools that can accelerate development.</p>
+
+                <div class="card" style="margin-top: 24px;">
+                    <h3>📁 Datasets</h3>
+                    <div class="tools-row">
+                        <span class="tool-pill">CVC-ClinicDB</span>
+                        <span class="tool-pill">Kvasir-SEG</span>
+                        <span class="tool-pill">EndoSLAM</span>
+                        <span class="tool-pill">SCARED</span>
+                        <span class="tool-pill">HyperKvasir</span>
+                        <span class="tool-pill">Cholec80</span>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>🔧 Reconstruction & SLAM</h3>
+                    <div class="tools-row">
+                        <span class="tool-pill">Dust3R / Mast3R</span>
+                        <span class="tool-pill">COLMAP</span>
+                        <span class="tool-pill">SplaTAM</span>
+                        <span class="tool-pill">Gaussian Splatting</span>
+                        <span class="tool-pill">Endo-Depth-and-Motion</span>
+                        <span class="tool-pill">NICER-SLAM</span>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>🧠 Segmentation & Detection</h3>
+                    <div class="tools-row">
+                        <span class="tool-pill">SAM 2</span>
+                        <span class="tool-pill">DETIC</span>
+                        <span class="tool-pill">YOLOv8</span>
+                        <span class="tool-pill">SurgRIPE</span>
+                        <span class="tool-pill">Open3D</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CRITERIA -->
+    <section id="criteria">
+        <div class="container">
+            <div class="reveal">
+                <h2><span class="icon">⭐</span>What We Care About</h2>
+                <p>We are not looking for standard solutions. We are looking for how you think.</p>
+
+                <div class="extensions-grid" style="margin-top: 24px;">
+                    <div class="ext-card">
+                        <div class="ext-icon">📐</div>
+                        <h4>Geometric Fidelity</h4>
+                        <p>Does the reconstructed lumen look anatomically plausible? Are scales roughly consistent?</p>
+                    </div>
+                    <div class="ext-card">
+                        <div class="ext-icon">🛡️</div>
+                        <h4>Robustness to Real Artifacts</h4>
+                        <p>How does your system handle a bubble occluding half the frame, or a rapid scope withdrawal?</p>
+                    </div>
+                    <div class="ext-card">
+                        <div class="ext-icon">🏥</div>
+                        <h4>Clinical Grounding</h4>
+                        <p>Are findings actually attached to the reconstructed surface, not floating in free space?</p>
+                    </div>
+                    <div class="ext-card">
+                        <div class="ext-icon">⚖️</div>
+                        <h4>Creative Trade-Offs</h4>
+                        <p>Did you choose a lightweight SLAM + heuristic approach, or a heavy learned prior? Why?</p>
+                    </div>
+                    <div class="ext-card">
+                        <div class="ext-icon">👁️</div>
+                        <h4>Usability</h4>
+                        <p>Can a non-technical clinician open your output and understand where the finding is?</p>
+                    </div>
+                    <div class="ext-card">
+                        <div class="ext-icon">🚀</div>
+                        <h4>Simplicity & Elegance</h4>
+                        <p>The strongest submissions are creative, original, and push beyond the obvious.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SUBMIT -->
+    <section id="submit">
+        <div class="container">
+            <div class="reveal">
+                <h2><span class="icon">📤</span>What to Submit</h2>
+                <p>A complete, reproducible submission should include:</p>
+
+                <div class="checklist">
+                    <div class="check-item">
+                        <div class="check-box">1</div>
+                        <div>
+                            <strong style="color: var(--text);">Working Codebase</strong>
+                            <p style="margin: 0; font-size: 0.9rem;">Clean, documented code with a README containing exact install and run commands.</p>
+                        </div>
+                    </div>
+                    <div class="check-item">
+                        <div class="check-box">2</div>
+                        <div>
+                            <strong style="color: var(--text);">Example Inputs & Outputs</strong>
+                            <p style="margin: 0; font-size: 0.9rem;">At least one video sequence and your final 3D report (mesh, point cloud, or interactive viewer).</p>
+                        </div>
+                    </div>
+                    <div class="check-item">
+                        <div class="check-box">3</div>
+                        <div>
+                            <strong style="color: var(--text);">Query Demo</strong>
+                            <p style="margin: 0; font-size: 0.9rem;">Show your system answering 2+ spatial queries (e.g., "Where is the largest polyp?").</p>
+                        </div>
+                    </div>
+                    <div class="check-item">
+                        <div class="check-box">4</div>
+                        <div>
+                            <strong style="color: var(--text);">Design Note (1 page)</strong>
+                            <p style="margin: 0; font-size: 0.9rem;">What assumption broke first? What would you do with a stereo endoscope? How would you hit 30 FPS?</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-top: 40px; text-align: center; border-color: var(--accent);">
+                    <h3 style="margin-top: 0;">Make something you're proud of.</h3>
+                    <p>The strongest submissions are creative, original, and push beyond the obvious. We are not looking for standard solutions — we are looking for how you think.</p>
+                    <div style="margin-top: 24px;">
+                        <span style="display: inline-block; padding: 8px 20px; background: rgba(14,165,233,0.1); border: 1px solid var(--accent); border-radius: 100px; color: var(--accent); font-size: 0.9rem; font-weight: 600;">
+                            🏆 Top submissions may fast-track to interview
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer style="text-align: center; padding: 40px 24px; color: var(--text-muted); font-size: 0.85rem; border-top: 1px solid var(--border);">
+        <p>Endoluminal Cartographer — Intern Challenge Brief</p>
+        <p style="margin-top: 8px;">Geometric reconstruction from video. Inside a living body.</p>
+    </footer>
+
+    <script>
+        // Tab switching
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        // Smooth scroll
+        function scrollToSection(id) {
+            document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Nav dots
+        document.querySelectorAll('.nav-dot').forEach(dot => {
+            dot.addEventListener('click', () => {
+                scrollToSection(dot.dataset.target);
+            });
+        });
+
+        // Scroll progress & active section
+        const sections = ['hero', 'premise', 'challenge', 'difficulty', 'tools', 'criteria', 'submit'];
+
+        function updateActive() {
+            const scrollY = window.scrollY;
+            const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+            const progress = (scrollY / docHeight) * 100;
+            document.getElementById('progressBar').style.width = progress + '%';
+
+            let current = sections[0];
+            for (const id of sections) {
+                const el = document.getElementById(id);
+                if (el && el.offsetTop - 200 <= scrollY) {
+                    current = id;
+                }
+            }
+
+            document.querySelectorAll('.nav-dot').forEach(dot => {
+                dot.classList.toggle('active', dot.dataset.target === current);
+            });
+        }
+
+        // Reveal on scroll
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                }
+            });
+        }, { threshold: 0.1 });
+
+        document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+        window.addEventListener('scroll', updateActive);
+        updateActive();
+    </script>
+</body>
+</html>
